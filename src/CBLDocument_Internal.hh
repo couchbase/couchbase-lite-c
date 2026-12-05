@@ -115,17 +115,17 @@ public:
 
 
     Dict properties() const {
-        //TODO: Convert this to use C4Document::getProperties()
         auto c4doc = _c4doc.useLocked();
         if (!_properties) {
-            slice storage;
+            // Note: Don't use C4Document::getRevisionBody() here. For a remote revision of a
+            // version-vector document (the remote document given to a conflict resolver), it
+            // re-encodes the properties with the database's shared Fleece encoder without the
+            // database lock. getProperties() returns the stored properties as is. [CBL-9388]
             if (_fromJSON)
-                storage = _fromJSON.data();
+                _properties = _fromJSON.root();
             else if (c4doc)
-                storage = c4doc->getRevisionBody();
+                _properties = Dict(c4doc->getProperties());
 
-            if (storage)
-                _properties = ValueFromData(storage);
             if (_mutable) {
                 if (_properties)
                     _properties = _properties.asDict().mutableCopy();
