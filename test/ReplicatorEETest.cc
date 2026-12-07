@@ -18,6 +18,7 @@
 
 #include "ReplicatorTest.hh"
 #include "CBLPrivate.h"
+#include <atomic>
 #include <string>
 
 
@@ -634,6 +635,65 @@ TEST_CASE_METHOD(ReplicatorConflictTest, "Custom resolver : both deleted", "[Rep
     CHECK(asVector(replicatedDocIDs) == vector<string>{docID});
     CHECK(!resolverCalled);
     CHECK(!defaultCollection.getDocument(docID));
+}
+
+
+// CBL-9388 : Reading the remote document in a conflict resolver was not thread-safe, and
+// resolvers run in parallel, so they could crash or read another document's content.
+// This test pulls many conflicting documents at once and checks that every resolver reads
+// the correct local and remote content.
+TEST_CASE_METHOD(ReplicatorConflictTest, "Custom resolver : read doc in parallel", "[Replicator][Conflict]") {
+    static constexpr int kNumDocs = 300;
+
+    // Creates doc-0, doc-1, ... with {"value": "<side>-<n>"}:
+    auto createDocs = [](Database& database, Collection& col, const string& side) {
+        Transaction t(database);
+        for (int i = 0; i < kNumDocs; i++) {
+            MutableDocument doc("doc-" + to_string(i));
+            doc["value"] = side + "-" + to_string(i);
+            // A larger body makes the resolvers' reads overlap; without it the test rarely
+            // fails when the bug is present:
+            doc["padding"] = string(1000, 'x');
+            col.saveDocument(doc);
+        }
+        t.commit();
+    };
+    createDocs(db, defaultCollection, "local");
+    createDocs(otherDB, otherDBDefaultCol, "remote");
+
+    // No Catch assertions in the resolver as it runs on several threads at the same time:
+    static atomic<int> resolverErrors;
+    resolverErrors = 0;
+
+    configureCollectionConfigs(config, [](CBLCollectionConfiguration& colConfig) {
+        colConfig.conflictResolver = [](void *context,
+                                        FLString documentID,
+                                        const CBLDocument *localDocument,
+                                        const CBLDocument *remoteDocument) -> const CBLDocument* {
+            // Each resolver must read the content of its own documents: "doc-<n>" has the
+            // local value "local-<n>" and the remote value "remote-<n>". A wrong value means
+            // the read was mixed up with another resolver's.
+            string suffix = string(slice(documentID)).substr(3);     // "-<n>"
+            Dict localProps(CBLDocument_Properties(localDocument));
+            if (localProps["value"].asString() != slice("local" + suffix))
+                ++resolverErrors;
+            Dict remoteProps(CBLDocument_Properties(remoteDocument));
+            if (remoteProps["value"].asString() != slice("remote" + suffix))
+                ++resolverErrors;
+            return remoteDocument;
+        };
+    });
+
+    logEveryDocument = false;
+    config.replicatorType = kCBLReplicatorTypePull;
+    replicate();
+
+    CHECK(resolverErrors == 0);
+    for (int i = 0; i < kNumDocs; i++) {
+        Document doc = defaultCollection.getDocument("doc-" + to_string(i));
+        REQUIRE(doc);
+        CHECK(doc["value"].asString() == slice("remote-" + to_string(i)));
+    }
 }
 
 
