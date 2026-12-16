@@ -32,6 +32,7 @@
 using namespace std;
 using namespace fleece;
 using namespace litecore;
+using namespace cbl_internal;
 
 CBLLogLevel CBLLogSinks::_sDomainsLogLevel { kCBLLogNone };
 CBLLogLevel CBLLogSinks::_sCallbackLogLevel{ kCBLLogNone };
@@ -44,6 +45,14 @@ alloc_slice CBLLogSinks::_sLogFileDir;
 
 std::shared_mutex CBLLogSinks::_sMutex;
 std::mutex        CBLLogSinks::_sStreamOutputMutex;
+
+#ifdef COUCHBASE_ENTERPRISE
+// The categories that an app can turn on. System data and metadata can't be turned on yet.
+static constexpr CBLLogTags kSupportedLogTags = kCBLLogTagUserData;
+
+// The categories of data that are tagged in log messages. Only user data is tagged by default.
+static std::atomic<uint8_t> sLogTags { LogTag::kUserData };
+#endif
 
 // Note: "TLS" is left at LiteCore's default level; its logs are still mapped to Network.
 static const char* kC4LogDomains[] = { "DB", "Query", "Sync", "WS", "Listener", "SyncBusy",
@@ -105,6 +114,39 @@ CBLFileLogSink CBLLogSinks::fileLogSink(void) {
     return _sFileSink;
 }
 
+#ifdef COUCHBASE_ENTERPRISE
+
+void CBLLogSinks::setTagging(CBLLogTags tags) {
+    // TODO: CBL-9521 : Call c4log_setTagging() so that LiteCore's own log messages follow the setting.
+    uint8_t newTags = tags & kSupportedLogTags;
+    uint8_t oldTags = sLogTags.exchange(newTags);
+    if ((oldTags & kCBLLogTagUserData) && !(newTags & kCBLLogTagUserData)) {
+        CBL_Log(kCBLLogDomainDatabase, kCBLLogWarning,
+                "User data tagging is turned off. User data in log messages written from now on can't be redacted.");
+    }
+}
+
+CBLLogTags CBLLogSinks::tagging(void) {
+    return CBLLogTags(sLogTags.load());
+}
+
+#endif
+
+std::string LogTag::tag(Category category, std::string_view name, slice value) {
+#ifdef COUCHBASE_ENTERPRISE
+    bool enabled = sLogTags & category;
+    if (enabled) {
+        string result;
+        result.reserve(value.size + 2 * name.size() + 5);   // 5 = "<", ">", "</" and ">"
+        result.append("<").append(name).append(">");
+        result.append((const char*)value.buf, value.size);
+        result.append("</").append(name).append(">");
+        return result;
+    }
+#endif
+    return value.asString();
+}
+
 void CBLLogSinks::log(CBLLogDomain domain, CBLLogLevel level, const char *msg) {
     CBLConsoleLogSink consoleSink;
     CBLCustomLogSink customSink;
@@ -127,6 +169,9 @@ void CBLLogSinks::reset(void) {
     setConsoleLogSink({ kCBLLogWarning });
     setCustomLogSink({ kCBLLogNone });
     setFileLogSink({ kCBLLogNone, kFLSliceNull });
+#ifdef COUCHBASE_ENTERPRISE
+    setTagging(kCBLLogTagUserData);
+#endif
 }
 
 void CBLLogSinks::logWithC4Log(CBLLogDomain domain, CBLLogLevel level, const char *msg) {

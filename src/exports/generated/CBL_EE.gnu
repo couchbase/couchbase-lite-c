@@ -37,6 +37,8 @@ CBL_C {
 		CBLIndexUpdater_SkipVector;
 		CBLIndexUpdater_Finish;
 		CBLIndexUpdater_Value;
+		CBLLogSinks_SetTagging;
+		CBLLogSinks_Tagging;
 		CBLCollection_IsIndexTrained;
 		CBLKeyPair_GenerateRSAKeyPair;
 		CBLKeyPair_PublicKeyFromData;

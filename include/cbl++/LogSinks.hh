@@ -30,6 +30,9 @@ namespace cbl {
     using LogSinkCallback = CBLLogSinkCallback;
     using LogLevel        = CBLLogLevel;
     using LogDomain       = CBLLogDomain;
+#ifdef COUCHBASE_ENTERPRISE
+    using LogTags         = CBLLogTags;
+#endif
 
     /** Console log sink configuration for logging to the console. */
     struct ConsoleLogSink {
@@ -116,6 +119,35 @@ namespace cbl {
         static FileLogSink file() {
             return fromCConfiguration(CBLLogSinks_File());
         }
+
+#ifdef COUCHBASE_ENTERPRISE
+        /** Sets the categories of data that Couchbase Lite tags in its log messages.
+            Use \ref kCBLLogTagNone to turn tagging off.
+
+            If the category of a value in a log message is in the set, the value is wrapped in that
+            category's tags. Otherwise, the value is written without tags. Log collection uses the tags
+            to redact the values. The tags are written to every log sink.
+
+            The default is \ref kCBLLogTagUserData. The change applies to log messages written after it
+            is made. Messages already written, including those in log files, are not changed.
+
+            The setting isn't persisted. Set it at app startup, before opening any database, so that
+            every message is written the same way.
+
+            @warning Values written while their category isn't tagged can't be redacted later.
+            \note ENTERPRISE EDITION ONLY
+            @param tags  The categories of data to tag. */
+        static void setTagging(LogTags tags) {
+            CBLLogSinks_SetTagging(tags);
+        }
+
+        /** Returns the categories of data that Couchbase Lite tags in its log messages.
+            The default is \ref kCBLLogTagUserData.
+            \note ENTERPRISE EDITION ONLY */
+        static LogTags tagging() {
+            return CBLLogSinks_Tagging();
+        }
+#endif
 
     private:
         static ConsoleLogSink fromCConfiguration(const CBLConsoleLogSink& cSink) {

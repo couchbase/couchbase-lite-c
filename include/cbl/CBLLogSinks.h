@@ -117,6 +117,44 @@ void CBLLogSinks_SetFile(CBLFileLogSink sink) CBLAPI;
 /** Get the current custom log sink. The file log sink is disabled by default. */
 CBLFileLogSink CBLLogSinks_File(void) CBLAPI;
 
+#ifdef COUCHBASE_ENTERPRISE
+
+/** A bitmask representing the categories of data that Couchbase Lite tags in its log messages.
+    \note ENTERPRISE EDITION ONLY */
+typedef CBL_OPTIONS(uint8_t, CBLLogTags) {
+    /** No data is tagged. */
+    kCBLLogTagNone              = 0,
+    /** Data that has a fair likelihood of containing information that is sensitive to the app's users,
+        such as document IDs, document content, query text and usernames.
+        Tagged with `<ud>` and `</ud>`. */
+    kCBLLogTagUserData          = 1 << 0
+};
+
+/** Set the categories of data that Couchbase Lite tags in its log messages.
+    Use \ref kCBLLogTagNone to turn tagging off.
+
+    If the category of a value in a log message is in the set, the value is wrapped in that category's tags.
+    Otherwise, the value is written without tags. Log collection uses the tags to redact the values.
+    The tags are written to every log sink.
+
+    The default is \ref kCBLLogTagUserData. The change applies to log messages written after it is made.
+    Messages already written, including those in log files, are not changed.
+
+    The setting isn't persisted. Set it at app startup, before opening any database, so that every message
+    is written the same way.
+
+    @warning Values written while their category isn't tagged can't be redacted later.
+    \note ENTERPRISE EDITION ONLY
+    @param tags  The categories of data to tag. */
+void CBLLogSinks_SetTagging(CBLLogTags tags) CBLAPI;
+
+/** Get the categories of data that Couchbase Lite tags in its log messages.
+    The default is \ref kCBLLogTagUserData.
+    \note ENTERPRISE EDITION ONLY */
+CBLLogTags CBLLogSinks_Tagging(void) CBLAPI;
+
+#endif
+
 CBL_CAPI_END
 
 /** @} */

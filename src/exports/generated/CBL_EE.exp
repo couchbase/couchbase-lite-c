@@ -51,6 +51,8 @@ _CBLIndexUpdater_SetVector
 _CBLIndexUpdater_SkipVector
 _CBLIndexUpdater_Finish
 _CBLIndexUpdater_Value
+_CBLLogSinks_SetTagging
+_CBLLogSinks_Tagging
 _CBLCollection_IsIndexTrained
 _CBLKeyPair_GenerateRSAKeyPair
 _CBLKeyPair_PublicKeyFromData
