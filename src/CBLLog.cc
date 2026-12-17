@@ -21,6 +21,7 @@
 #include "CBLLogSinks_Internal.hh"
 #include "CBLPrivate.h"
 #include <cstdlib>
+#include <cstring>
 
 using namespace std;
 using namespace fleece;
@@ -63,6 +64,20 @@ void CBLLog_EndExpectingExceptions() CBLAPI {
 /** Private API */
 void CBLLog_Reset(void) CBLAPI {
     CBLLogSinks::reset();
+}
+
+/** Private API */
+FLSliceResult CBLLog_TagValue(const char* category, FLString value) CBLAPI {
+    string result;
+    if (strcmp(category, "ud") == 0)
+        result = LogTag::ud(value);
+    else if (strcmp(category, "sd") == 0)
+        result = LogTag::sd(value);
+    else if (strcmp(category, "md") == 0)
+        result = LogTag::md(value);
+    else
+        result = slice(value).asString();
+    return FLSliceResult(alloc_slice(result));
 }
 
 /** Private API */

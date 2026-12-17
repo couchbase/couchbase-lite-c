@@ -257,6 +257,7 @@ CBL_C {
 		CBLLog_Reset;
 		CBLLog_LogWithC4Log;
 		CBLLog_LogWithC4LogDomain;
+		CBLLog_TagValue;
 		CBL_DeleteDirectoryRecursive;
 		kCBLDefaultDatabaseFullSync;
 		kCBLDefaultLogFileUsePlaintext;
