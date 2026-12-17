@@ -18,6 +18,7 @@
 
 #import <Foundation/Foundation.h>
 #include "CBLDatabase_Internal.hh"
+#include "CBLLogSinks_Internal.hh"
 #include "c4Error.h"
 
 
@@ -42,7 +43,7 @@ std::string CBLDatabase::defaultDirectory() {
 #else
                            "Could not create Application Support directory: %s",
 #endif
-                           error.localizedDescription.UTF8String);
+                           LogTag::sd(error.localizedDescription.UTF8String).c_str());
 
         }
 
@@ -66,7 +67,8 @@ std::string CBLDatabase::defaultDirectory() {
                                                            error: &error]) {
             C4Error::raise(LiteCoreDomain, kC4ErrorUnexpectedError,
                            "Could not create database directory %s : %s",
-                           path.fileSystemRepresentation, error.localizedDescription.UTF8String);
+                           LogTag::sd(path.fileSystemRepresentation).c_str(),
+                           LogTag::sd(error.localizedDescription.UTF8String).c_str());
         }
         return path.fileSystemRepresentation;
     }

@@ -359,9 +359,8 @@ private:
         if (!_changeListeners.empty()) {
             _changeListeners.call(this, &cblStatus);
         } else if (cblStatus.error.code) {
-            char buf[256];
             SyncLog(Warning, "No listener to receive error : %s",
-                    c4error_getDescriptionC(c4status.error, buf, sizeof(buf)));
+                    c4status.error.description().c_str());
         }
 
         if (cblStatus.activity == kCBLReplicatorStopped) {
@@ -394,10 +393,11 @@ private:
                     r->runAsync( bind(&CBLReplicator::_conflictResolverFinished, this, std::placeholders::_1) );
                 } else {
                     // Shouldn't happen unless we have a bug in LiteCore:
-                    auto colPath = CBLCollection::collectionSpecToPath(src.collectionSpec);
                     C4Error::raise(LiteCoreDomain, kC4ErrorUnexpectedError,
-                                   "Couldn't find collection '%*.s' in the replicator config when resolving conflict for doc '%*.s'",
-                                   FMTSLICE(colPath), FMTSLICE(src.docID));
+                                   "Couldn't find collection '%s.%s' in the replicator config when resolving conflict for doc '%s'",
+                                   LogTag::md(src.collectionSpec.scope).c_str(),
+                                   LogTag::md(src.collectionSpec.name).c_str(),
+                                   LogTag::ud(src.docID).c_str());
                 }
             } else if (docs) {
                 // Otherwise add to list of changes to notify:
@@ -444,10 +444,11 @@ private:
             return filter(_conf.context, doc, docFlags);
         } else {
             // Shouldn't happen unless we have a bug in LiteCore:
-            auto colPath = CBLCollection::collectionSpecToPath(colSpec);
             C4Error::raise(LiteCoreDomain, kC4ErrorUnexpectedError,
-                           "Couldn't find collection '%*.s' in the replicator config when calling filter function for doc '%*.s'",
-                           FMTSLICE(colPath), FMTSLICE(docID));
+                           "Couldn't find collection '%s.%s' in the replicator config when calling filter function for doc '%s'",
+                           LogTag::md(colSpec.scope).c_str(),
+                           LogTag::md(colSpec.name).c_str(),
+                           LogTag::ud(docID).c_str());
         }
     }
 

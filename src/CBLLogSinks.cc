@@ -188,7 +188,7 @@ void CBLLogSinks::setFileLogSinkNoLock(const CBLFileLogSink& fileSink) {
             FilePath path(directory, "");
             if (!path.exists() && !path.mkdir()) {
                 C4Error::raise(LiteCoreDomain, kC4ErrorIOError,
-                               "Failed to create log directory at path: %s", path.path().c_str());
+                               "Failed to create log directory at path: %s", LogTag::sd(path.path()).c_str());
             }
         }
     }

@@ -274,18 +274,6 @@ public:
                                                    CBLCollectionDocumentChangeListener listener,
                                                    void* _cbl_nullable ctx);
         
-#pragma mark - UTILS
-    
-    static alloc_slice collectionSpecToPath(C4CollectionSpec& spec) {
-        alloc_slice ret(spec.scope.size + spec.name.size + 1);
-        void* buf = const_cast<void*>(ret.buf);
-        slice(spec.scope).copyTo(buf);
-        ((uint8_t*)buf)[spec.scope.size] = '.';
-        size_t nameOffset = spec.scope.size + 1;
-        slice(spec.name).copyTo((uint8_t*)buf + nameOffset);
-        return ret;
-    }
-    
 protected:
     
     friend struct CBLDatabase;
