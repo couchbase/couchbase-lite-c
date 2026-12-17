@@ -20,6 +20,7 @@
 #include "CBLCollection.h"
 #include "CBLDatabase_Internal.hh"
 #include "CBLDocument_Internal.hh"
+#include "CBLLogSinks_Internal.hh"
 #include "CBLPrivate.h"
 #include "CBLScope_Internal.hh"
 #include "CBLVectorIndexConfig.hh"
@@ -320,7 +321,7 @@ private:
         } catch (litecore::error& e) {
             if (e == litecore::error::BadDocID) {
                 CBL_Log(kCBLLogDomainDatabase, kCBLLogWarning,
-                        "Invalid document ID '%.*s' used", FMTSLICE(docID));
+                        "Invalid document ID '%s' used", LogTag::ud(docID).c_str());
                 return nullptr;
             }
             throw;

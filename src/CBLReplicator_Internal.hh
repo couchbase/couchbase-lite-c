@@ -190,7 +190,7 @@ public:
         
         // Generate replicator id for logging purpose:
         std::stringstream ss;
-        ss << "CBLRepl@" << (void*)this;
+        ss << "CRepl@" << (void*)this;
         _replID = ss.str();
         
         // Generate description for logging purpose:
@@ -237,7 +237,7 @@ public:
         _useInitialStatus = false;
         
         if (_db->registerService(this, [this] { stop(); })) {
-            SyncLog(Info, "%s Starting", desc().c_str());
+            SyncLog(Info, "%s Starting with endpoint %s", desc().c_str(), _conf.endpoint->desc().c_str());
             _c4repl->start(reset);
         } else
             CBL_Log(kCBLLogDomainReplicator, kCBLLogWarning,
@@ -495,9 +495,7 @@ private:
            << (isPull ? "<" : "")
            << (_conf.continuous ? "*" : "o")
            << (isPush ? ">" : "")
-           << ") "
-           << (_conf.endpoint->desc())
-           << "]";
+           << ")]";
         return ss.str();
     }
     
