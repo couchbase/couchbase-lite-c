@@ -26,6 +26,7 @@
 #ifdef __ANDROID__
 #include <android/log.h>
 #endif
+#include <cstring>
 #include <iostream>
 #include <mutex>
 
@@ -136,10 +137,13 @@ std::string LogTag::tag(Category category, std::string_view name, slice value) {
 #ifdef COUCHBASE_ENTERPRISE
     bool enabled = sLogTags & category;
     if (enabled) {
+        // The result is printed with %s, which stops at a NUL, so stop the value there too.
+        // Otherwise the closing tag would be lost.
+        size_t size = value.size > 0 ? strnlen((const char*)value.buf, value.size) : 0;
         string result;
-        result.reserve(value.size + 2 * name.size() + 5);   // 5 = "<", ">", "</" and ">"
+        result.reserve(size + 2 * name.size() + 5);   // 5 = "<", ">", "</" and ">"
         result.append("<").append(name).append(">");
-        result.append((const char*)value.buf, value.size);
+        result.append((const char*)value.buf, size);
         result.append("</").append(name).append(">");
         return result;
     }
