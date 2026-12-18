@@ -711,6 +711,10 @@ TEST_CASE_METHOD(LogTest, "Log Tagging : Tag Values", "[Log][LogTagging]") {
     CHECK(tagValue("sd", "/path/to/db") == "/path/to/db");
     CHECK(tagValue("md", "collection1") == "collection1");
 
+    // A value is tagged up to its first NUL, where printing it stops, so the closing tag isn't lost:
+    CHECK(tagValue("ud", "private\0suffix"_sl) == "<ud>private</ud>");
+    CHECK(tagValue("ud", "\0suffix"_sl) == "<ud></ud>");
+
     // System data and metadata can't be turned on yet:
     CBLLogSinks_SetTagging(CBLLogTags(0xFF));
     CHECK(tagValue("ud", "doc1") == "<ud>doc1</ud>");
