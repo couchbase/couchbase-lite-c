@@ -51,6 +51,8 @@ _CBLIndexUpdater_SetVector
 _CBLIndexUpdater_SkipVector
 _CBLIndexUpdater_Finish
 _CBLIndexUpdater_Value
+_CBLLogSinks_SetTagging
+_CBLLogSinks_Tagging
 _CBLCollection_IsIndexTrained
 _CBLKeyPair_GenerateRSAKeyPair
 _CBLKeyPair_PublicKeyFromData
@@ -268,6 +270,7 @@ _CBLLog_EndExpectingExceptions
 _CBLLog_Reset
 _CBLLog_LogWithC4Log
 _CBLLog_LogWithC4LogDomain
+_CBLLog_TagValue
 _CBL_DeleteDirectoryRecursive
 _kCBLDefaultDatabaseFullSync
 _kCBLDefaultLogFileUsePlaintext

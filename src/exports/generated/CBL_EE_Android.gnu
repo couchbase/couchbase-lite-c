@@ -38,6 +38,8 @@ CBL_C {
 		CBLIndexUpdater_SkipVector;
 		CBLIndexUpdater_Finish;
 		CBLIndexUpdater_Value;
+		CBLLogSinks_SetTagging;
+		CBLLogSinks_Tagging;
 		CBLCollection_IsIndexTrained;
 		CBLKeyPair_GenerateRSAKeyPair;
 		CBLKeyPair_PublicKeyFromData;
@@ -255,6 +257,7 @@ CBL_C {
 		CBLLog_Reset;
 		CBLLog_LogWithC4Log;
 		CBLLog_LogWithC4LogDomain;
+		CBLLog_TagValue;
 		CBL_DeleteDirectoryRecursive;
 		kCBLDefaultDatabaseFullSync;
 		kCBLDefaultLogFileUsePlaintext;

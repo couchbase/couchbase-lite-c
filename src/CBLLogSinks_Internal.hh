@@ -24,8 +24,35 @@
 #include <algorithm>
 #include <atomic>
 #include <shared_mutex>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
+
+namespace cbl_internal::LogTag {
+    /** Categories of data that can be tagged in log messages.
+        The values are the same as LiteCore's C4LogTagFlags. */
+    enum Category : uint8_t {
+        kUserData   = 0x01,
+        kSystemData = 0x02,
+        kMetadata   = 0x04
+    };
+
+    /** Returns the value inside the `<name>` and `</name>` tags if tagging is enabled for the category.
+        Otherwise, and always in Community Edition, returns the value unchanged. */
+    std::string tag(Category category, std::string_view name, fleece::slice value);
+
+    /** User data, such as document IDs, document content, query text and usernames. */
+    inline std::string ud(fleece::slice value) { return tag(kUserData, "ud", value); }
+
+    /** System data: data about this device, such as file paths, IP addresses and OS details.
+        There is no option to enable this tagging yet, so it returns the value unchanged. */
+    inline std::string sd(fleece::slice value) { return tag(kSystemData, "sd", value); }
+
+    /** Metadata, such as database, scope, collection and index names and the host names of servers.
+        There is no option to enable this tagging yet, so it returns the value unchanged. */
+    inline std::string md(fleece::slice value) { return tag(kMetadata, "md", value); }
+}
 
 class CBLLogSinks {
 public:
@@ -42,6 +69,12 @@ public:
     static void setFileLogSink(CBLFileLogSink fileSink); // May throw
     
     static CBLFileLogSink fileLogSink(void);
+
+#ifdef COUCHBASE_ENTERPRISE
+    static void setTagging(CBLLogTags tags);
+
+    static CBLLogTags tagging(void);
+#endif
     
     static void log(CBLLogDomain domain, CBLLogLevel level, const char *msg);
     

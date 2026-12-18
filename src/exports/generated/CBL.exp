@@ -173,6 +173,7 @@ _CBLLog_EndExpectingExceptions
 _CBLLog_Reset
 _CBLLog_LogWithC4Log
 _CBLLog_LogWithC4LogDomain
+_CBLLog_TagValue
 _CBL_DeleteDirectoryRecursive
 _kCBLDefaultDatabaseFullSync
 _kCBLDefaultLogFileUsePlaintext

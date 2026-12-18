@@ -85,6 +85,11 @@ FLMutableArray CBLCollection_GetIndexesInfo(const CBLCollection* collection,
     /** Reset log and log sink to the default state. This is for log API testing purpose.  */
     void CBLLog_Reset(void) CBLAPI;
 
+    /** Returns the value as the library writes it in its log messages: inside the tags of the given
+        category ("ud" for user data, "sd" for system data or "md" for metadata) if that category is
+        tagged, otherwise unchanged. This is for log API testing purpose. */
+    FLSliceResult CBLLog_TagValue(const char* category, FLString value) CBLAPI;
+
     /** Use c4log to log the message so that the message will be sent to LiteCore's callback and file logging */
     void CBLLog_LogWithC4Log(CBLLogDomain domain, CBLLogLevel level, const char *message) CBLAPI;
 

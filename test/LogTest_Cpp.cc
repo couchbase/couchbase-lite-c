@@ -68,6 +68,21 @@ TEST_CASE_METHOD(LogTest_Cpp, "Custom Log Sink Cpp: Set and Get", "[Log]") {
     CHECK(logSink.callback == callback);
 }
 
+#ifdef COUCHBASE_ENTERPRISE
+
+TEST_CASE_METHOD(LogTest_Cpp, "Log Tagging Cpp: Set and Get", "[Log][LogTagging]") {
+    CHECK(LogSinks::tagging() == kCBLLogTagUserData);
+
+    LogSinks::setTagging(kCBLLogTagNone);
+    CHECK(LogSinks::tagging() == kCBLLogTagNone);
+
+    LogTags tags = kCBLLogTagUserData;
+    LogSinks::setTagging(tags);
+    CHECK(LogSinks::tagging() == kCBLLogTagUserData);
+}
+
+#endif
+
 TEST_CASE_METHOD(LogTest_Cpp, "File Log Sink Cpp: Set and Get", "[Log]") {
     string dir = string(CBLTest::databaseDir()) + kPathSeparator + "LogTestCpp";
     CreateDir(dir);

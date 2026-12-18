@@ -21,6 +21,7 @@
 #include "CBLReplicator.h"
 #include "CBLDatabase_Internal.hh"
 #include "CBLCollection_Internal.hh"
+#include "CBLLogSinks_Internal.hh"
 
 #ifdef COUCHBASE_ENTERPRISE
 #include "CBLTLSIdentity_Internal.hh"
@@ -80,7 +81,7 @@ namespace cbl_internal {
         bool valid() const override                             {return _dbName != fleece::nullslice;}
         C4String remoteDatabaseName() const override            {return _dbName;}
         virtual CBLEndpoint* clone() const override             {return new CBLURLEndpoint(_url);}
-        virtual std::string desc() const override               {return _url.asString();}
+        virtual std::string desc() const override               {return LogTag::ud(_url);}
     private:
         fleece::alloc_slice _url;
         C4String _dbName = { };
