@@ -22,6 +22,7 @@
 #include <array>
 #include <dirent.h>
 #include <fstream>
+#include <mutex>
 #include <sys/stat.h>
 #include <thread>
 #include <vector>
@@ -647,3 +648,97 @@ TEST_CASE_METHOD(LogTest, "File Log Sink : Disable", "[Log]") {
         CHECK(lines[3].find("---- END ----"));
     }
 }
+
+// Log Tagging Test starts here
+
+/** Returns the value as the library writes it in its log messages. */
+static string tagValue(const char* category, slice value) {
+    return alloc_slice(CBLLog_TagValue(category, value)).asString();
+}
+
+#ifdef COUCHBASE_ENTERPRISE
+
+TEST_CASE_METHOD(LogTest, "Log Tagging : Default, Set and Get", "[Log][LogTagging]") {
+    CHECK(CBLLogSinks_Tagging() == kCBLLogTagUserData);
+
+    CBLLogSinks_SetTagging(kCBLLogTagNone);
+    CHECK(CBLLogSinks_Tagging() == kCBLLogTagNone);
+
+    CBLLogSinks_SetTagging(kCBLLogTagUserData);
+    CHECK(CBLLogSinks_Tagging() == kCBLLogTagUserData);
+
+    // The categories that can't be turned on yet are ignored:
+    CBLLogSinks_SetTagging(CBLLogTags(0xFF));
+    CHECK(CBLLogSinks_Tagging() == kCBLLogTagUserData);
+
+    CBLLogSinks_SetTagging(CBLLogTags(0xFE));
+    CHECK(CBLLogSinks_Tagging() == kCBLLogTagNone);
+
+    CBLLog_Reset();
+    CHECK(CBLLogSinks_Tagging() == kCBLLogTagUserData);
+}
+
+TEST_CASE_METHOD(LogTest, "Log Tagging : Warning When User Data Tagging Is Turned Off", "[Log][LogTagging]") {
+    static mutex sMutex;
+    static int sWarningCount;
+    sWarningCount = 0;
+
+    CBLLogSinkCallback callback = [](CBLLogDomain domain, CBLLogLevel level, FLString msg) {
+        lock_guard<mutex> lock(sMutex);
+        if (string(msg).find("User data tagging is turned off.") == 0)
+            ++sWarningCount;
+    };
+    CBLLogSinks_SetCustom({ kCBLLogWarning, callback, kCBLLogDomainMaskAll });
+
+    auto warningCount = [&]() {
+        lock_guard<mutex> lock(sMutex);
+        return sWarningCount;
+    };
+
+    CBLLogSinks_SetTagging(kCBLLogTagNone);
+    CHECK(warningCount() == 1);
+
+    // No warning when turning on:
+    CBLLogSinks_SetTagging(kCBLLogTagUserData);
+    CHECK(warningCount() == 1);
+}
+
+TEST_CASE_METHOD(LogTest, "Log Tagging : Tag Values", "[Log][LogTagging]") {
+    // Only user data is tagged by default:
+    CHECK(tagValue("ud", "doc1") == "<ud>doc1</ud>");
+    CHECK(tagValue("ud", "") == "<ud></ud>");
+    CHECK(tagValue("ud", nullslice) == "<ud></ud>");
+    CHECK(tagValue("sd", "/path/to/db") == "/path/to/db");
+    CHECK(tagValue("md", "collection1") == "collection1");
+
+    // A value is tagged up to its first NUL, where printing it stops, so the closing tag isn't lost:
+    CHECK(tagValue("ud", "private\0suffix"_sl) == "<ud>private</ud>");
+    CHECK(tagValue("ud", "\0suffix"_sl) == "<ud></ud>");
+
+    // System data and metadata can't be turned on yet:
+    CBLLogSinks_SetTagging(CBLLogTags(0xFF));
+    CHECK(tagValue("ud", "doc1") == "<ud>doc1</ud>");
+    CHECK(tagValue("sd", "/path/to/db") == "/path/to/db");
+    CHECK(tagValue("md", "collection1") == "collection1");
+
+    // Nothing is tagged when user data tagging is turned off:
+    CBLLogSinks_SetTagging(kCBLLogTagNone);
+    CHECK(tagValue("ud", "doc1") == "doc1");
+    CHECK(tagValue("sd", "/path/to/db") == "/path/to/db");
+    CHECK(tagValue("md", "collection1") == "collection1");
+
+    // The change applies to the values tagged after it:
+    CBLLogSinks_SetTagging(kCBLLogTagUserData);
+    CHECK(tagValue("ud", "doc1") == "<ud>doc1</ud>");
+}
+
+#else
+
+TEST_CASE_METHOD(LogTest, "Log Tagging : Tag Values", "[Log][LogTagging]") {
+    // Community Edition never tags:
+    CHECK(tagValue("ud", "doc1") == "doc1");
+    CHECK(tagValue("sd", "/path/to/db") == "/path/to/db");
+    CHECK(tagValue("md", "collection1") == "collection1");
+}
+
+#endif

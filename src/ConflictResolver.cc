@@ -20,6 +20,7 @@
 #include "CBLReplicator_Internal.hh"
 #include "CBLDocument_Internal.hh"
 #include "CBLCollection_Internal.hh"
+#include "CBLLogSinks_Internal.hh"
 #include "Internal.hh"
 #include "c4DocEnumerator.hh"
 #include "StringUtil.hh"
@@ -72,8 +73,8 @@ namespace cbl_internal {
     void ConflictResolver::runAsync(CompletionHandler completionHandler) noexcept {
         assert(completionHandler);
         _completionHandler = completionHandler;
-        SyncLog(Info, "Scheduling async resolution of conflict in doc '%.*s'",
-                FMTSLICE(_docID));
+        SyncLog(Info, "Scheduling async resolution of conflict in doc '%s'",
+                LogTag::ud(_docID).c_str());
         c4_runAsyncTask([](void *context) { ((ConflictResolver*)context)->runNow(); },
                         this);
     }
@@ -88,16 +89,16 @@ namespace cbl_internal {
                 // Create a CBLDocument that reflects the conflict revision:
                 auto conflict = _collection->getMutableDocument(_docID);
                 if (!conflict) {
-                    SyncLog(Info, "Doc '%.*s' no longer exists, no conflict to resolve",
-                            FMTSLICE(_docID));
+                    SyncLog(Info, "Doc '%s' no longer exists, no conflict to resolve",
+                            LogTag::ud(_docID).c_str());
                     return true;
                 }
                 
                 ok = conflict->selectNextConflictingRevision();
                 if (!ok) {
                     // Revision is gone or not a leaf: Conflict must be resolved, so stop
-                    SyncLog(Info, "Conflict in doc '%.*s' already resolved, nothing to do",
-                            FMTSLICE(_docID));
+                    SyncLog(Info, "Conflict in doc '%s' already resolved, nothing to do",
+                            LogTag::ud(_docID).c_str());
                     if (_completionHandler) {
                         _completionHandler(this);       // the handler will most likely delete me
                     }
@@ -118,9 +119,9 @@ namespace cbl_internal {
                     // If a local revision is saved at the same time we'll fail with a conflict, so retry:
                     inConflict = (++retryCount < 10);
                     if (inConflict) {
-                        SyncLog(Warning, "%s conflict resolution of doc '%.*s' conflicted with newer saved"
+                        SyncLog(Warning, "%s conflict resolution of doc '%s' conflicted with newer saved"
                                 " revision; retrying...",
-                                (_clientResolver ? "Custom" : "Default"), FMTSLICE(_docID));
+                                (_clientResolver ? "Custom" : "Default"), LogTag::ud(_docID).c_str());
                     }
                 }
             } while (inConflict);
@@ -130,12 +131,12 @@ namespace cbl_internal {
         }
 
         if (ok) {
-            SyncLog(Info, "Successfully resolved and saved doc '%.*s'", FMTSLICE(_docID));
+            SyncLog(Info, "Successfully resolved and saved doc '%s'", LogTag::ud(_docID).c_str());
             _error = {};
         } else {
-            SyncLog(Error, "%s conflict resolution of doc '%.*s' failed: %s\n%s",
+            SyncLog(Error, "%s conflict resolution of doc '%s' failed: %s\n%s",
                     (_clientResolver ? "Custom" : "Default"),
-                    FMTSLICE(_docID),
+                    LogTag::ud(_docID).c_str(),
                     internal(_error).description().c_str(),
                     internal(_error).backtrace().c_str());
         }
@@ -188,8 +189,8 @@ namespace cbl_internal {
             return conflict->resolveConflict(CBLDocument::Resolution::useRemote, nullptr);
 
         // Call the custom resolver (this could take a long time to return)
-        SyncLog(Verbose, "Calling custom conflict resolver for doc '%.*s' ...",
-                FMTSLICE(_docID));
+        SyncLog(Verbose, "Calling custom conflict resolver for doc '%s' ...",
+                LogTag::ud(_docID).c_str());
         Stopwatch st;
         const CBLDocument* resolved;
         try {
@@ -198,8 +199,8 @@ namespace cbl_internal {
             C4Error::raise(LiteCoreDomain, kC4ErrorUnexpectedError,
                            "Custom conflict handler threw an exception");
         }
-        SyncLog(Info, "Custom conflict resolver for '%.*s' took %.0fms",
-                FMTSLICE(_docID), st.elapsedMS());
+        SyncLog(Info, "Custom conflict resolver for '%s' took %.0fms",
+                LogTag::ud(_docID).c_str(), st.elapsedMS());
 
         // Determine the resolution type:
         CBLDocument::Resolution resolution;
@@ -216,9 +217,9 @@ namespace cbl_internal {
                                    " wrong collection");
                 }
                 if (resolved->docID() != _docID) {
-                    SyncLog(Warning, "The document ID '%.*s' of the resolved document is not matching "
-                                     "with the document ID '%.*s' of the conflicting document.",
-                                     FMTSLICE(resolved->docID()), FMTSLICE(_docID));
+                    SyncLog(Warning, "The document ID '%s' of the resolved document is not matching "
+                                     "with the document ID '%s' of the conflicting document.",
+                                     LogTag::ud(resolved->docID()).c_str(), LogTag::ud(_docID).c_str());
                 }
             }
             resolution = CBLDocument::Resolution::useMerge;

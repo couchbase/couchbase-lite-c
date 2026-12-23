@@ -20,6 +20,7 @@
 #include "CBLDatabase.h"
 #include "CBLDocument_Internal.hh"
 #include "CBLLog_Internal.hh"
+#include "CBLLogSinks_Internal.hh"
 #include "CBLPrivate.h"
 #include "c4Collection.hh"
 #include "c4Database.hh"
@@ -140,7 +141,7 @@ public:
         return {uuid.bytes, 16};
     }
 
-    std::string desc() const                         {return "CBLDatabase[" + _name.asString() + "]";}
+    std::string desc() const                         {return "CBLDatabase[" + LogTag::md(_name) + "]";}
 
     
 #pragma mark - Collections:

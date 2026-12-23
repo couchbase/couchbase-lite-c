@@ -41,3 +41,15 @@ void CBLLogSinks_SetFile(CBLFileLogSink logSink) noexcept {
 CBLFileLogSink CBLLogSinks_File(void) noexcept {
     try { return CBLLogSinks::fileLogSink(); } catchAndWarn();
 }
+
+#ifdef COUCHBASE_ENTERPRISE
+
+void CBLLogSinks_SetTagging(CBLLogTags tags) noexcept {
+    try { CBLLogSinks::setTagging(tags); } catchAndWarnNoReturn();
+}
+
+CBLLogTags CBLLogSinks_Tagging(void) noexcept {
+    try { return CBLLogSinks::tagging(); } catchAndWarn();
+}
+
+#endif

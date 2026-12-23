@@ -66,6 +66,11 @@ CBLIndexUpdater_SkipVector
 CBLIndexUpdater_Finish
 CBLIndexUpdater_Value
 
+### LOGGING
+
+CBLLogSinks_SetTagging
+CBLLogSinks_Tagging
+
 ### PRIVATE
 
 CBLCollection_IsIndexTrained

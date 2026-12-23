@@ -20,6 +20,7 @@
 #include "CBLCollection.h"
 #include "CBLDatabase_Internal.hh"
 #include "CBLDocument_Internal.hh"
+#include "CBLLogSinks_Internal.hh"
 #include "CBLPrivate.h"
 #include "CBLScope_Internal.hh"
 #include "CBLVectorIndexConfig.hh"
@@ -273,18 +274,6 @@ public:
                                                    CBLCollectionDocumentChangeListener listener,
                                                    void* _cbl_nullable ctx);
         
-#pragma mark - UTILS
-    
-    static alloc_slice collectionSpecToPath(C4CollectionSpec& spec) {
-        alloc_slice ret(spec.scope.size + spec.name.size + 1);
-        void* buf = const_cast<void*>(ret.buf);
-        slice(spec.scope).copyTo(buf);
-        ((uint8_t*)buf)[spec.scope.size] = '.';
-        size_t nameOffset = spec.scope.size + 1;
-        slice(spec.name).copyTo((uint8_t*)buf + nameOffset);
-        return ret;
-    }
-    
 protected:
     
     friend struct CBLDatabase;
@@ -320,7 +309,7 @@ private:
         } catch (litecore::error& e) {
             if (e == litecore::error::BadDocID) {
                 CBL_Log(kCBLLogDomainDatabase, kCBLLogWarning,
-                        "Invalid document ID '%.*s' used", FMTSLICE(docID));
+                        "Invalid document ID '%s' used", LogTag::ud(docID).c_str());
                 return nullptr;
             }
             throw;
