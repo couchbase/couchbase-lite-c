@@ -53,6 +53,9 @@ static constexpr CBLLogTags kSupportedLogTags = kCBLLogTagUserData;
 
 // The categories of data that are tagged in log messages. Only user data is tagged by default.
 static std::atomic<uint8_t> sLogTags { LogTag::kUserData };
+
+// The setting is passed to LiteCore as it is, see CBLLogSinks::setTagging().
+static_assert(uint8_t(kCBLLogTagUserData) == uint8_t(kC4LogTagUserData), "CBLLogTags must match C4LogTagFlags");
 #endif
 
 // Note: "TLS" is left at LiteCore's default level; its logs are still mapped to Network.
@@ -118,9 +121,12 @@ CBLFileLogSink CBLLogSinks::fileLogSink(void) {
 #ifdef COUCHBASE_ENTERPRISE
 
 void CBLLogSinks::setTagging(CBLLogTags tags) {
-    // TODO: CBL-9521 : Call c4log_setTagging() so that LiteCore's own log messages follow the setting.
     uint8_t newTags = tags & kSupportedLogTags;
     uint8_t oldTags = sLogTags.exchange(newTags);
+
+    // LiteCore tags the values in its own log messages, so give it the same setting:
+    c4log_setTagging(C4LogTagFlags(newTags));
+
     if ((oldTags & kCBLLogTagUserData) && !(newTags & kCBLLogTagUserData)) {
         CBL_Log(kCBLLogDomainDatabase, kCBLLogWarning,
                 "User data tagging is turned off. User data in log messages written from now on can't be redacted.");
