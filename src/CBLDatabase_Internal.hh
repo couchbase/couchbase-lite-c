@@ -141,7 +141,7 @@ public:
         return {uuid.bytes, 16};
     }
 
-    std::string desc() const                         {return "CBLDatabase[" + LogTag::md(_name) + "]";}
+    std::string desc() const                         {return "CBLDatabase[" + LogTag::md(_name).str() + "]";}
 
     
 #pragma mark - Collections:

@@ -81,7 +81,7 @@ namespace cbl_internal {
         bool valid() const override                             {return _dbName != fleece::nullslice;}
         C4String remoteDatabaseName() const override            {return _dbName;}
         virtual CBLEndpoint* clone() const override             {return new CBLURLEndpoint(_url);}
-        virtual std::string desc() const override               {return LogTag::ud(_url);}
+        virtual std::string desc() const override               {return LogTag::ud(_url).str();}
     private:
         fleece::alloc_slice _url;
         C4String _dbName = { };
