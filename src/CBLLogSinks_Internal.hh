@@ -38,20 +38,60 @@ namespace cbl_internal::LogTag {
         kMetadata   = 0x04
     };
 
-    /** Returns the value inside the `<name>` and `</name>` tags if tagging is enabled for the category.
-        Otherwise, and always in Community Edition, returns the value unchanged. */
-    std::string tag(Category category, std::string_view name, fleece::slice value);
+    /** The length of a tag name. Every tag name ("ud", "sd", "md") must have this length. */
+    static constexpr size_t kTagNameLength = 2;
+
+    /** The text of a value as it is written in a log or error message: inside the `<name>` and
+        `</name>` tags if tagging is enabled for the category. Otherwise, and always in Community
+        Edition, the value unchanged. Either way the text ends at the value's first NUL, where
+        printing it with `%s` would stop.
+
+        Create it with ud(), sd() or md() and use it as a temporary:
+
+            CBL_Log(domain, level, "Invalid document ID '%s' used", LogTag::ud(docID).c_str());
+
+        Short text is kept inside the object, so creating one doesn't allocate heap memory unless
+        the text is longer than the internal buffer. */
+    class TaggedValue {
+    public:
+        /** @param category  The category of the value, which decides whether it is tagged.
+            @param name  The tag name. It must be a string literal of kTagNameLength characters;
+                         a name of any other length doesn't compile.
+            @param value  The value. It doesn't need to end with a NUL. */
+        TaggedValue(Category category, const char (&name)[kTagNameLength + 1], fleece::slice value);
+
+        // Not copyable, as _text may point to the object's own buffer.
+        TaggedValue(const TaggedValue&) = delete;
+        TaggedValue& operator=(const TaggedValue&) = delete;
+
+        /** The text as a C string, for use within the same statement such as a `%s` argument.
+            Nothing is copied.
+            @warning  The pointer is valid only while this object exists. For a temporary, that is
+                      until the end of the statement. To keep the text for longer, use str(). */
+        const char* c_str() const   { return _text; }
+
+        /** A copy of the text, for when it is returned, stored or joined to another string. */
+        std::string str() const     { return _text; }
+
+    private:
+        // The length that the tags add to a value: "<name>" and "</name>"
+        static constexpr size_t kTagsLength = 2 * kTagNameLength + 5;
+
+        char        _buffer[128];   // Short text, including its ending NUL. No heap allocation.
+        std::string _longText;      // Text that doesn't fit in _buffer. Otherwise empty.
+        const char* _text;          // The text. Points to _buffer or to _longText's characters.
+    };
 
     /** User data, such as document IDs, document content, query text and usernames. */
-    inline std::string ud(fleece::slice value) { return tag(kUserData, "ud", value); }
+    inline TaggedValue ud(fleece::slice value) { return TaggedValue(kUserData, "ud", value); }
 
     /** System data: data about this device, such as file paths, IP addresses and OS details.
-        There is no option to enable this tagging yet, so it returns the value unchanged. */
-    inline std::string sd(fleece::slice value) { return tag(kSystemData, "sd", value); }
+        There is no option to enable this tagging yet, so the value is unchanged. */
+    inline TaggedValue sd(fleece::slice value) { return TaggedValue(kSystemData, "sd", value); }
 
     /** Metadata, such as database, scope, collection and index names and the host names of servers.
-        There is no option to enable this tagging yet, so it returns the value unchanged. */
-    inline std::string md(fleece::slice value) { return tag(kMetadata, "md", value); }
+        There is no option to enable this tagging yet, so the value is unchanged. */
+    inline TaggedValue md(fleece::slice value) { return TaggedValue(kMetadata, "md", value); }
 }
 
 class CBLLogSinks {

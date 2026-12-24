@@ -70,11 +70,11 @@ void CBLLog_Reset(void) CBLAPI {
 FLSliceResult CBLLog_TagValue(const char* category, FLString value) CBLAPI {
     string result;
     if (strcmp(category, "ud") == 0)
-        result = LogTag::ud(value);
+        result = LogTag::ud(value).str();
     else if (strcmp(category, "sd") == 0)
-        result = LogTag::sd(value);
+        result = LogTag::sd(value).str();
     else if (strcmp(category, "md") == 0)
-        result = LogTag::md(value);
+        result = LogTag::md(value).str();
     else
         result = slice(value).asString();
     return FLSliceResult(alloc_slice(result));

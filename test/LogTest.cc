@@ -742,3 +742,28 @@ TEST_CASE_METHOD(LogTest, "Log Tagging : Tag Values", "[Log][LogTagging]") {
 }
 
 #endif
+
+TEST_CASE_METHOD(LogTest, "Log Tagging : Tag Long Values", "[Log][LogTagging]") {
+    // Text of up to 127 characters is kept in a buffer inside the tagged value, and longer text is
+    // allocated. Check the value sizes around that limit, with the tags (9 characters) and without:
+    for (size_t size : {1, 117, 118, 119, 120, 126, 127, 128, 129, 240, 5000}) {
+        string value(size, 'x');
+#ifdef COUCHBASE_ENTERPRISE
+        CHECK(tagValue("ud", value) == "<ud>" + value + "</ud>");
+#else
+        CHECK(tagValue("ud", value) == value);
+#endif
+        CHECK(tagValue("sd", value) == value);
+        CHECK(tagValue("md", value) == value);
+    }
+
+    // The text ends at the value's first NUL, whether the value is tagged or not:
+    string value = string(200, 'x') + '\0' + "suffix";
+#ifdef COUCHBASE_ENTERPRISE
+    CHECK(tagValue("ud", value) == "<ud>" + string(200, 'x') + "</ud>");
+#else
+    CHECK(tagValue("ud", value) == string(200, 'x'));
+#endif
+    CHECK(tagValue("sd", value) == string(200, 'x'));
+    CHECK(tagValue("sd", "path\0suffix"_sl) == "path");
+}
